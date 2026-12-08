@@ -66,6 +66,9 @@ export class StoppedEvent extends Event implements DebugProtocol.Event {
 }
 
 export const SocketTimout = 1000 * 60 * 5;
+
+/** `publisher.name` from package.json: this fork is installed beside the upstream extension, never over it */
+export const EXTENSION_ID = 'xsession.cortex-debug';
 export interface SWOConfigureBody {
     type: string;
     args: any;            // Configuration arguments

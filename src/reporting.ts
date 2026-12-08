@@ -3,11 +3,11 @@ import * as os from 'os';
 import * as path from 'path';
 import * as fs from 'fs';
 import * as ua from 'universal-analytics';
-import { ConfigurationArguments } from './common';
+import { ConfigurationArguments, EXTENSION_ID } from './common';
 
 import { v4 as uuidv4 } from 'uuid';
 
-const extension = vscode.extensions.getExtension('marus25.cortex-debug');
+const extension = vscode.extensions.getExtension(EXTENSION_ID);
 const extensionId = extension.id;
 const extensionVersion = extension.packageJSON.version;
 const trackingId = 'UA-113901869-1';

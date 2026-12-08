@@ -5,7 +5,7 @@ import { STLinkServerController } from './../stlink';
 import { GDBServerConsole } from './server_console';
 import {
     ADAPTER_DEBUG_MODE, ChainedConfigurations, ChainedEvents, CortexDebugKeys,
-    sanitizeDevDebug, validateELFHeader, SymbolFile, defSymbolFile
+    sanitizeDevDebug, validateELFHeader, SymbolFile, defSymbolFile, EXTENSION_ID
 } from '../common';
 import { CDebugChainedSessionItem, CDebugSession } from './cortex_debug_session';
 import * as path from 'path';
@@ -283,7 +283,7 @@ export class CortexDebugConfigurationProvider implements vscode.DebugConfigurati
         }
         this.validateLoadAndSymbolFiles(config, cwd);
 
-        const extension = vscode.extensions.getExtension('marus25.cortex-debug');
+        const extension = vscode.extensions.getExtension(EXTENSION_ID);
         config.pvtVersion = extension?.packageJSON?.version || '<unknown version>';
 
         if (config.liveWatch?.enabled) {
