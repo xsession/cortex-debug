@@ -26,6 +26,23 @@
                         "multipleOf": 1,
                         "minimum": 100,
                         "maximum": 5000
+                    },
+                    "cortex-debug.liveWatchDisplayFormat": {
+                        "type": "string",
+                        "enum": [
+                            "natural",
+                            "hex",
+                            "dec",
+                            "bin"
+                        ],
+                        "default": "natural",
+                        "enumDescriptions": [
+                            "As gdb shows it",
+                            "Hexadecimal",
+                            "Decimal",
+                            "Binary"
+                        ],
+                        "description": "Display format of every Live Watch value whose own format is Auto (set one with 'Set Display Format' on it). Floats, enums and structures stay as gdb shows them."
                     }
                 }
             },
@@ -470,6 +487,30 @@
                 "command": "cortex-debug.liveWatch.addExpr",
                 "title": "Add expression to Live Watch window",
                 "icon": "$(plus)"
+            },
+            {
+                "command": "cortex-debug.liveWatch.setFormat",
+                "title": "Set Display Format",
+                "icon": "$(symbol-numeric)",
+                "category": "Cortex-Debug Live Watch"
+            },
+            {
+                "command": "cortex-debug.liveWatch.setGlobalFormat",
+                "title": "Set Display Format of All",
+                "icon": "$(symbol-numeric)",
+                "category": "Cortex-Debug Live Watch"
+            },
+            {
+                "command": "cortex-debug.liveWatch.plot",
+                "title": "Plot",
+                "icon": "$(graph-line)",
+                "category": "Cortex-Debug Live Watch"
+            },
+            {
+                "command": "cortex-debug.liveWatch.openPlots",
+                "title": "Open Plots",
+                "icon": "$(graph)",
+                "category": "Cortex-Debug Live Watch"
             }
         ],
         "keybindings": [
@@ -3185,6 +3226,14 @@
                 {
                     "command": "cortex-debug.liveWatch.addExpr",
                     "when": "debugType === cortex-debug"
+                },
+                {
+                    "command": "cortex-debug.liveWatch.setFormat",
+                    "when": "false"
+                },
+                {
+                    "command": "cortex-debug.liveWatch.plot",
+                    "when": "false"
                 }
             ],
             "debug/toolBar": [
@@ -3214,6 +3263,21 @@
                     "command": "cortex-debug.liveWatch.removeExpr",
                     "when": "view == cortex-debug.liveWatch && viewItem == expression",
                     "group": "inline"
+                },
+                {
+                    "command": "cortex-debug.liveWatch.plot",
+                    "when": "view == cortex-debug.liveWatch && viewItem =~ /^(expression|field)$/",
+                    "group": "inline"
+                },
+                {
+                    "command": "cortex-debug.liveWatch.plot",
+                    "when": "view == cortex-debug.liveWatch && viewItem =~ /^(expression|field)$/",
+                    "group": "format@1"
+                },
+                {
+                    "command": "cortex-debug.liveWatch.setFormat",
+                    "when": "view == cortex-debug.liveWatch && viewItem =~ /^(expression|field)$/",
+                    "group": "format@2"
                 }
             ],
             "view/title": [
@@ -3251,6 +3315,16 @@
                     "command": "cortex-debug.varHexModeTurnOff",
                     "when": "view == cortex-debug.liveWatch && inDebugMode && debugType == 'cortex-debug' && debugState == stopped && !cortex-debug:variableUseNaturalFormat",
                     "group": "navigation"
+                },
+                {
+                    "command": "cortex-debug.liveWatch.setGlobalFormat",
+                    "when": "view == cortex-debug.liveWatch",
+                    "group": "navigation@8"
+                },
+                {
+                    "command": "cortex-debug.liveWatch.openPlots",
+                    "when": "view == cortex-debug.liveWatch",
+                    "group": "navigation@9"
                 }
             ],
             "debug/variables/context": [
@@ -3293,7 +3367,8 @@
         "universal-analytics": "^0.5.4",
         "usb": "^2.14.0",
         "uuid": "^14.0.1",
-        "vscode-jsonrpc": "^8.2.1"
+        "vscode-jsonrpc": "^8.2.1",
+        "debug-tracker-vscode": "file:../debug-tracker-vscode/lib"
     },
     "description": "ARM Cortex-M GDB Debugger support for VSCode",
     "devDependencies": {

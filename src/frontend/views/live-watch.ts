@@ -4,12 +4,24 @@ import * as vscode from 'vscode';
 import { getPathRelative, LiveWatchConfig } from '../../common';
 import { BaseNode } from './nodes/basenode';
 import { DebugProtocol } from '@vscode/debugprotocol';
+import { DisplayFormat, formatValue, isDisplayFormat, ItemFormat, PlotClient, resolveFormat } from 'debug-tracker-vscode';
 
 interface SaveVarState {
     expanded: boolean;
     value: string;
+    format: ItemFormat;
     children: LiveVariableNode[] | undefined;
 }
+
+export const LIVE_WATCH_FORMAT_SETTING = 'liveWatchDisplayFormat';
+
+/** The view's global format (setting cortex-debug.liveWatchDisplayFormat), for nodes set to Auto */
+function globalFormat(): DisplayFormat {
+    const v = vscode.workspace.getConfiguration('cortex-debug').get<string>(LIVE_WATCH_FORMAT_SETTING, 'natural');
+    return isDisplayFormat(v) ? v : 'natural';
+}
+
+export const liveWatchPlots = new PlotClient('live-watch');
 
 interface SaveVarStateMap {
     [name: string]: SaveVarState;
@@ -18,6 +30,8 @@ export class LiveVariableNode extends BaseNode {
     protected session: vscode.DebugSession | undefined;        // This is transient
     protected children: LiveVariableNode[] | undefined;
     protected prevValue: string = '';
+    /** Own display format; 'auto' inherits from the parent, and at the top from the global setting */
+    public format: ItemFormat = 'auto';
     constructor(
         parent: LiveVariableNode | undefined,
         protected name: string,
@@ -30,6 +44,40 @@ export class LiveVariableNode extends BaseNode {
 
     public getExpr(): string {
         return this.expr;
+    }
+
+    public getValue(): string {
+        return this.value;
+    }
+
+    public hasChildren(): boolean {
+        return this.variablesReference > 0 || (this.children?.length ?? 0) > 0;
+    }
+
+    public effectiveFormat(): DisplayFormat {
+        const parent = this.parent as LiveVariableNode | undefined;
+        return resolveFormat(this.format, parent ? parent.effectiveFormat() : globalFormat());
+    }
+
+    /** Names from the watched expression down to this node, e.g. ['sensor', 'adc', '[2]'] */
+    public pathNames(): string[] {
+        const parent = this.parent as LiveVariableNode | undefined;
+        if (!parent) {
+            return [];
+        }
+        return [...parent.pathNames(), this.isRootChild() ? this.expr : this.name];
+    }
+
+    public findByPath(names: string[]): LiveVariableNode | undefined {
+        if (!names.length) {
+            return this;
+        }
+        for (const child of this.children ?? []) {
+            if ((child.isRootChild() ? child.expr : child.name) === names[0]) {
+                return child.findByPath(names.slice(1));
+            }
+        }
+        return undefined;
     }
 
     public getChildren(): LiveVariableNode[] {
@@ -79,7 +127,7 @@ export class LiveVariableNode extends BaseNode {
         const parts = this.name.startsWith('\'') && this.isRootChild() ? this.name.split('\'::') : [this.name];
         const name = parts.pop();
         const label: vscode.TreeItemLabel = {
-            label: name + ': ' + (this.value || 'not available')
+            label: name + ': ' + (this.value ? formatValue(this.value, this.effectiveFormat()) : 'not available')
         };
         if (this.prevValue && (this.prevValue !== this.value)) {
             label.highlights = [[name.length + 2, label.label.length]];
@@ -93,7 +141,8 @@ export class LiveVariableNode extends BaseNode {
             const cwd = this.session?.configuration?.cwd;
             file = cwd ? getPathRelative(cwd, file) : file;
         }
-        item.tooltip = (file ? 'File: ' + file + '\n' : '') + this.type;
+        item.tooltip = (file ? 'File: ' + file + '\n' : '') + this.type
+            + (this.format !== 'auto' ? `\nFormat: ${this.format}` : '');
         return item;
     }
 
@@ -194,6 +243,7 @@ export class LiveVariableNode extends BaseNode {
                 oldStateMap[child.name] = {
                     expanded: child.expanded,
                     value: child.value,
+                    format: child.format,
                     children: child.children
                 };
             }
@@ -214,6 +264,7 @@ export class LiveVariableNode extends BaseNode {
                         if (oldState) {
                             ch.expanded = oldState.expanded && (ch.variablesReference > 0);
                             ch.prevValue = oldState.value;
+                            ch.format = oldState.format;
                             ch.children = oldState.children;     // These will get refreshed later
                         }
                         ch.session = this.session;
@@ -226,6 +277,7 @@ export class LiveVariableNode extends BaseNode {
                         const p = new Promise<void>((resolve) => {
                             child.refreshChildren(resolve);
                         });
+                        promises.push(p);
                     }
                 }
                 Promise.allSettled(promises).finally(() => {
@@ -316,6 +368,9 @@ export class LiveVariableNode extends BaseNode {
             expanded: this.expanded || !this.parent,
             children: []
         };
+        if (this.format !== 'auto') {
+            item.format = this.format;
+        }
         if (!state) {
             state = item;
         } else {
@@ -338,6 +393,7 @@ export class LiveVariableNode extends BaseNode {
             }
             const item = new LiveVariableNode(this, child.name, child.expr);
             item.expanded = child.expanded;
+            item.format = child.format && (isDisplayFormat(child.format) || child.format === 'auto') ? child.format : 'auto';
             this.children.push(item);
             item.deSerialize(child);
         }
@@ -370,6 +426,7 @@ interface NodeState {
     name: string;
     expr: string;
     expanded: boolean;
+    format?: ItemFormat;
     children: NodeState[];
 }
 
@@ -420,6 +477,65 @@ export class LiveWatchTreeProvider implements TreeDataProvider<LiveVariableNode>
         if (e.affectsConfiguration('cortex-debug.liveWatchRefreshRate')) {
             this.setRefreshRate();
         }
+        if (e.affectsConfiguration('cortex-debug.' + LIVE_WATCH_FORMAT_SETTING)) {
+            this.fire();
+        }
+    }
+
+    /** Sets the format of one node; its children set to Auto follow it */
+    public setNodeFormat(node: LiveVariableNode, format: ItemFormat) {
+        node.format = format;
+        this.saveState();
+        this.fire();
+    }
+
+    /**
+     * Plots a node in the plot panel. A structure or array plots its members that have no members of their own
+     * (expand it first to choose them).
+     */
+    public async plotNode(node: LiveVariableNode) {
+        let targets = [node];
+        if (node.hasChildren()) {
+            targets = node.getChildren().filter((c) => !c.hasChildren() && c.getValue() !== undefined && c.getName());
+            if (!targets.length) {
+                vscode.window.showInformationMessage('Live Watch: expand the structure or array and plot its members');
+                return;
+            }
+        }
+        await liveWatchPlots.plot(targets.map((n) => {
+            const names = n.pathNames();
+            return {
+                id: JSON.stringify(names),
+                label: names.map((x, i) => (i && !x.startsWith('[') ? '.' : '') + x).join(''),
+                detail: 'Live Watch',
+                format: n.format === 'auto' ? 'auto' : n.format,
+                value: n.getValue() || undefined
+            };
+        }));
+    }
+
+    /** Pushes the values of the plotted nodes; called after every refresh */
+    private samplePlots(t: number) {
+        if (!liveWatchPlots.hasActive) {
+            return;
+        }
+        const samples: { id: string; value: unknown; t: number }[] = [];
+        for (const id of liveWatchPlots.plottedIds()) {
+            let names: string[];
+            try {
+                names = JSON.parse(id);
+            } catch {
+                continue;
+            }
+            const node = this.variables.findByPath(names);
+            const value = node?.getValue();
+            if (value) {
+                samples.push({ id, value, t });
+            }
+        }
+        if (samples.length) {
+            liveWatchPlots.push(samples);
+        }
     }
 
     private static defaultRefreshRate = 300;
@@ -465,6 +581,7 @@ export class LiveWatchTreeProvider implements TreeDataProvider<LiveVariableNode>
                     this.variables.refresh(session).finally(() => {
                         const elapsed = Date.now() - start;
                         // console.log(`Refreshed in ${elapsed} ms`);
+                        this.samplePlots(start);
                         this.fire();
                         if (elapsed > this.timeoutMs) {
                             console.error('??????? over flow ????');

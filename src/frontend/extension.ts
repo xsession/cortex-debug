@@ -3,7 +3,8 @@ import * as fs from 'fs';
 import * as path from 'path';
 
 import { CortexDebugChannel } from '../dbgmsgs';
-import { LiveWatchTreeProvider, LiveVariableNode } from './views/live-watch';
+import { LiveWatchTreeProvider, LiveVariableNode, LIVE_WATCH_FORMAT_SETTING } from './views/live-watch';
+import { DISPLAY_FORMATS } from 'debug-tracker-vscode';
 
 import { RTTCore, SWOCore } from './swo/core';
 import {
@@ -82,6 +83,11 @@ export class CortexDebugExtension {
             vscode.commands.registerCommand('cortex-debug.liveWatch.addToLiveWatch', this.addToLiveWatch.bind(this)),
             vscode.commands.registerCommand('cortex-debug.liveWatch.moveUp', this.moveUpLiveWatchExpr.bind(this)),
             vscode.commands.registerCommand('cortex-debug.liveWatch.moveDown', this.moveDownLiveWatchExpr.bind(this)),
+            vscode.commands.registerCommand('cortex-debug.liveWatch.setFormat', this.setLiveWatchFormat.bind(this)),
+            vscode.commands.registerCommand('cortex-debug.liveWatch.setGlobalFormat', this.setLiveWatchGlobalFormat.bind(this)),
+            vscode.commands.registerCommand('cortex-debug.liveWatch.plot', (node: LiveVariableNode) => this.liveWatchProvider.plotNode(node)),
+            vscode.commands.registerCommand('cortex-debug.liveWatch.openPlots',
+                () => vscode.commands.executeCommand('mcu-debug.debug-tracker-vscode.plot.open')),
 
             vscode.workspace.onDidChangeConfiguration(this.settingsChanged.bind(this)),
             vscode.debug.onDidReceiveDebugSessionCustomEvent(this.receivedCustomEvent.bind(this)),
@@ -910,6 +916,29 @@ export class CortexDebugExtension {
 
     private moveDownLiveWatchExpr(node: any) {
         this.liveWatchProvider.moveDownNode(node);
+    }
+
+    private async setLiveWatchFormat(node: LiveVariableNode) {
+        if (!node) {
+            return;
+        }
+        const pick = await vscode.window.showQuickPick(
+            DISPLAY_FORMATS.map((f) => ({ ...f, label: (f.value === node.format ? '$(check) ' : '') + f.label })),
+            { title: `Display format of ${node.getName()} (its members set to Auto follow it)` });
+        if (pick) {
+            this.liveWatchProvider.setNodeFormat(node, pick.value);
+        }
+    }
+
+    private async setLiveWatchGlobalFormat() {
+        const config = vscode.workspace.getConfiguration('cortex-debug');
+        const current = config.get<string>(LIVE_WATCH_FORMAT_SETTING, 'natural');
+        const pick = await vscode.window.showQuickPick(
+            DISPLAY_FORMATS.filter((f) => f.value !== 'auto').map((f) => ({ ...f, label: (f.value === current ? '$(check) ' : '') + f.label })),
+            { title: 'Display format of every Live Watch value set to Auto' });
+        if (pick) {
+            await config.update(LIVE_WATCH_FORMAT_SETTING, pick.value, vscode.ConfigurationTarget.Global);
+        }
     }
 }
 
