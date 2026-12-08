@@ -245,7 +245,7 @@ export class CortexDebugExtension {
                 }
             ).then((v) => {
                 if (v && (v.title === installExt)) {
-                    vscode.commands.executeCommand('workbench.extensions.installExtension', 'mcu-debug.memory-view');
+                    vscode.commands.executeCommand('workbench.extensions.installExtension', 'xsession.memory-view');
                 }
             });
         });

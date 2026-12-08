@@ -1134,12 +1134,12 @@
                             },
                             "svdFile": {
                                 "default": null,
-                                "description": "This is for 'XPERIPHERALS' window provided by 'mcu-debug.peripheral-viewer'. It can be a simple file name or more based on a CMSIS pack or deviceName. See 'mcu-debug.peripheral-viewer' for format",
+                                "description": "This is for 'XPERIPHERALS' window provided by 'xsession.peripheral-viewer'. It can be a simple file name or more based on a CMSIS pack or deviceName. See 'mcu-debug.peripheral-viewer' for format",
                                 "type": "string"
                             },
                             "svdPath": {
                                 "default": null,
-                                "description": "This is for 'XPERIPHERALS' window provided by 'mcu-debug.peripheral-viewer' and 'Embedded Tools' Extension from Microsoft. It can be a simple file name. For 'mcu-debug.peripheral-viewer' or more based on a CMSIS pack or deviceName. See 'mcu-debug.peripheral-viewer' for format",
+                                "description": "This is for 'XPERIPHERALS' window provided by 'xsession.peripheral-viewer' and 'Embedded Tools' Extension from Microsoft. It can be a simple file name. For 'mcu-debug.peripheral-viewer' or more based on a CMSIS pack or deviceName. See 'mcu-debug.peripheral-viewer' for format",
                                 "type": "string"
                             },
                             "memoryAddressUnitBytes": {
@@ -2383,12 +2383,12 @@
                             },
                             "svdFile": {
                                 "default": null,
-                                "description": "This is for 'XPERIPHERALS' window provided by 'mcu-debug.peripheral-viewer'. It can be a simple file name or more based on a CMSIS pack or deviceName. See 'mcu-debug.peripheral-viewer' for format",
+                                "description": "This is for 'XPERIPHERALS' window provided by 'xsession.peripheral-viewer'. It can be a simple file name or more based on a CMSIS pack or deviceName. See 'mcu-debug.peripheral-viewer' for format",
                                 "type": "string"
                             },
                             "svdPath": {
                                 "default": null,
-                                "description": "This is for 'XPERIPHERALS' window provided by 'mcu-debug.peripheral-viewer' and 'Embedded Tools' Extension from Microsoft. It can be a simple file name. For 'mcu-debug.peripheral-viewer' or more based on a CMSIS pack or deviceName. See 'mcu-debug.peripheral-viewer' for format",
+                                "description": "This is for 'XPERIPHERALS' window provided by 'xsession.peripheral-viewer' and 'Embedded Tools' Extension from Microsoft. It can be a simple file name. For 'mcu-debug.peripheral-viewer' or more based on a CMSIS pack or deviceName. See 'mcu-debug.peripheral-viewer' for format",
                                 "type": "string"
                             },
                             "memoryAddressUnitBytes": {
@@ -3324,10 +3324,10 @@
         "embedded"
     ],
     "extensionDependencies": [
-        "mcu-debug.debug-tracker-vscode",
-        "mcu-debug.memory-view",
-        "mcu-debug.rtos-views",
-        "mcu-debug.peripheral-viewer"
+        "xsession.debug-tracker-vscode",
+        "xsession.memory-view",
+        "xsession.rtos-views",
+        "xsession.peripheral-viewer"
     ],
     "main": "./dist/extension.js",
     "name": "cortex-debug",
