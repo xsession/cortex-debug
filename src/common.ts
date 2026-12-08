@@ -262,11 +262,15 @@ export interface HWWatchpointInfo {
     limit?: number;
 }
 
+export type TargetCore = 'cortex-m' | 'c2000' | 'custom';
+
 export interface ConfigurationArguments extends DebugProtocol.LaunchRequestArguments {
     name: string;
     request: string;
     toolchainPath: string;
     toolchainPrefix: string;
+    targetCore: TargetCore;
+    allowCortexOnlyFeatures: boolean;
     executable: string;
     servertype: string;
     serverpath: string;

@@ -87,6 +87,10 @@ export class OpenOCDServerController extends EventEmitter implements GDBServerCo
         return this.initCommands();
     }
 
+    private isCortexMTarget(): boolean {
+        return !this.args.targetCore || this.args.targetCore === 'cortex-m';
+    }
+
     // ST/OpenOCD HACK: There are two problems.
     // ST with their release on Dec 31 2021, released their FW/SW where it no longer works
     // when any configuring is done after reset. It is more than likely something that
@@ -101,6 +105,10 @@ export class OpenOCDServerController extends EventEmitter implements GDBServerCo
     // by a 'stepi' which doesn't really do a stepi but can emulate a break due to a step that
     // gdb expects
     public launchCommands(): string[] {
+        if (!this.isCortexMTarget()) {
+            return genDownloadCommands(this.args, []);
+        }
+
         const commands = [
             ...genDownloadCommands(this.args, ['interpreter-exec console "monitor reset halt"']),
             'interpreter-exec console "monitor reset halt"'
@@ -109,6 +117,10 @@ export class OpenOCDServerController extends EventEmitter implements GDBServerCo
     }
 
     public attachCommands(): string[] {
+        if (!this.isCortexMTarget()) {
+            return [];
+        }
+
         const commands = [
             'interpreter-exec console "monitor halt"'
         ];
@@ -116,6 +128,10 @@ export class OpenOCDServerController extends EventEmitter implements GDBServerCo
     }
 
     public resetCommands(): string[] {
+        if (!this.isCortexMTarget()) {
+            return [];
+        }
+
         const commands: string[] = [
             'interpreter-exec console "monitor reset halt"'
         ];

@@ -42,7 +42,15 @@ export class ExternalServerController extends EventEmitter implements GDBServerC
         ];
     }
 
+    private isCortexMTarget(): boolean {
+        return !this.args.targetCore || this.args.targetCore === 'cortex-m';
+    }
+
     public launchCommands(): string[] {
+        if (!this.isCortexMTarget()) {
+            return genDownloadCommands(this.args, []);
+        }
+
         const commands = [
             ...genDownloadCommands(this.args, ['interpreter-exec console "monitor reset halt"']),
             'interpreter-exec console "monitor reset halt"'
@@ -52,6 +60,10 @@ export class ExternalServerController extends EventEmitter implements GDBServerC
     }
 
     public attachCommands(): string[] {
+        if (!this.isCortexMTarget()) {
+            return [];
+        }
+
         const commands = [
             'interpreter-exec console "monitor halt"'
         ];
@@ -64,6 +76,10 @@ export class ExternalServerController extends EventEmitter implements GDBServerC
     }
 
     public resetCommands(): string[] {
+        if (!this.isCortexMTarget()) {
+            return [];
+        }
+
         const commands: string[] = [
             'interpreter-exec console "monitor reset halt"'
         ];

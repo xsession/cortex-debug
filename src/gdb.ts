@@ -1015,7 +1015,7 @@ export class GDBDebugSession extends LoggingDebugSession {
             gdbExePath = path.normalize(path.join(this.args.toolchainPath, gdbExePath));
         }
         const gdbMissingMsg = `GDB executable "${gdbExePath}" was not found.\n`
-            + 'Please configure "cortex-debug.armToolchainPath" or "cortex-debug.gdbPath" correctly.';
+            + 'Please configure "cortex-debug.armToolchainPath", "toolchainPrefix", or "gdbPath" correctly.';
 
         if (this.args.gdbPath) {
             gdbExePath = this.args.gdbPath;

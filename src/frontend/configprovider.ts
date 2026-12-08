@@ -28,6 +28,7 @@ const OPENOCD_VALID_RTOS: string[] = [
     'Zephyr'
 ];
 const JLINK_VALID_RTOS: string[] = ['Azure', 'ChibiOS', 'embOS', 'FreeRTOS', 'NuttX', 'Zephyr'];
+const VALID_TARGET_CORES: string[] = ['cortex-m', 'c2000', 'custom'];
 
 export class CortexDebugConfigurationProvider implements vscode.DebugConfigurationProvider {
     constructor(private context: vscode.ExtensionContext) {}
@@ -224,12 +225,29 @@ export class CortexDebugConfigurationProvider implements vscode.DebugConfigurati
             }
         }
 
-        if (!config.toolchainPrefix) {
+        if (!config.targetCore) {
+            config.targetCore = 'cortex-m';
+        } else if (!VALID_TARGET_CORES.includes(config.targetCore)) {
+            validationResponse = `Invalid targetCore "${config.targetCore}". Supported values are ${VALID_TARGET_CORES.map((s) => `"${s}"`).join(', ')}`;
+        }
+        const isCortexMTarget = config.targetCore === 'cortex-m';
+
+        if (!config.toolchainPrefix && isCortexMTarget) {
             config.toolchainPrefix = configuration.armToolchainPrefix || 'arm-none-eabi';
         }
 
         this.setOsSpecficConfigSetting(config, 'gdbPath');
         this.setOsSpecficConfigSetting(config, 'objdumpPath');
+        if (!validationResponse && !isCortexMTarget && !config.gdbPath && !config.toolchainPrefix) {
+            validationResponse = `targetCore "${config.targetCore}" requires "gdbPath" or "toolchainPrefix"; `
+                + 'Cortex-Debug will not assume arm-none-eabi tools for non-Cortex targets.';
+        }
+        if (!isCortexMTarget && config.swoConfig?.enabled && !config.allowCortexOnlyFeatures) {
+            config.swoConfig.enabled = false;
+            vscode.window.showInformationMessage(
+                `launch.json: SWO was disabled because targetCore "${config.targetCore}" is not Cortex-M. `
+                + 'Set "allowCortexOnlyFeatures": true to keep it enabled.');
+        }
         config.extensionPath = this.context.extensionPath;
         if (os.platform() === 'win32') {
             config.extensionPath = config.extensionPath.replace(/\\/g, '/'); // GDB doesn't interpret the path correctly with backslashes.

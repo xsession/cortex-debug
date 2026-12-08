@@ -8,6 +8,7 @@ If the type is marked as `{...}` it means that it is a complex item can have mul
 | Attribute | Type | Launch/ Attach | Description |
 | --------- | ---- | ---------------- | ----------- |
 | BMPGDBSerialPort | string | Both | The serial port for the Black Magic Probe GDB Server. On Windows this will be "COM<num>", on Linux this will be something similar to /dev/ttyACM0, on OS X something like /dev/cu.usbmodemE2C0C4C6 (do not use tty versions on OS X) |
+| allowCortexOnlyFeatures | boolean | Both | Allow Cortex-M-only helpers such as SWO to remain enabled for a non-Cortex targetCore. This is intended for experimental custom targets. |
 | armToolchainPath | string | Both | This setting can be used to override the armToolchainPath user setting for a particular launch configuration. This should be the path where arm-none-eabi-gdb, arm-none-eabi-objdump and arm-none-eabi-nm are located. |
 | boardId | string | Both | PyOCD Board Identifier. Needed if multiple compatible boards are connected. |
 | breakAfterReset | boolean | Both | Applies to Restart/Reset/Launch, halt debugger after a reset. Ignored if `runToEntryPoint` is used. |
@@ -101,6 +102,7 @@ If the type is marked as `{...}` it means that it is a complex item can have mul
 | swoConfig<br>.swoPath | string | Both | Path name when source is "file" or "serial", device name regex match when source is "probe" for BMP. Typically a /path-name or a serial-port-name |
 | swoConfig<br>.swoPort | string | Both | When server is "external" && source is "socket", port to connect to. Format [host:]port. For BMP, specifies the regex match of the USB interface containing raw SWO data. |
 | symbolFiles | object[] | Both | Array of ELF files to load symbols from instead of the executable file. Each item in the array can be a string or an object. Program information is ignored (see `loadFiles`). Can be an empty list to specify none. If this property does not exist, then the executable is used for symbols |
+| targetCore | string | Both | Core architecture profile. Use cortex-m for existing ARM Cortex-M behavior, c2000 for TI C2000/C28x-style GDB sessions, or custom for other non-Cortex cores. |
 | targetId | string &#124; number | Both | On BMP this is the ID number that should be passed to the attach command (defaults to 1); for PyOCD this is the target identifier (only needed for custom hardware) |
 | targetProcessor | number | Both | The processor you want to debug. Zero based integer index. Must be less than 'numberOfProcessors' |
 | toolchainPrefix | string | Both | This setting can be used to override the toolchainPrefix user setting for a particular launch configuration. Default = "arm-none-eabi" |
