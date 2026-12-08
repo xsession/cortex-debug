@@ -11,7 +11,7 @@ import { assert } from 'console';
 import { MemoryRegion, SymbolNode } from './symbols';
 
 enum TargetArchitecture {
-    X64, X86, ARM64, ARM, XTENSA, UNKNOWN
+    X64, X86, ARM64, ARM, XTENSA, PIC30, UNKNOWN
 }
 
 /*
@@ -261,6 +261,12 @@ export class GdbDisassembler {
                 this.minInstrSize = 2;
                 this.maxInstrSize = 4;
                 this.instrMultiple = 2;
+            } else if (line.includes('pic30')) {
+                // dsPIC/PIC24: one instruction word is 2 PC units = 4 GDB bytes; GOTO/CALL/DO take two
+                this.Architecture = TargetArchitecture.PIC30;
+                this.minInstrSize = 4;
+                this.maxInstrSize = 8;
+                this.instrMultiple = 4;
             } else if (line.includes('xtensa')) {
                 this.Architecture = TargetArchitecture.XTENSA;
                 this.minInstrSize = 1;

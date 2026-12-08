@@ -16,20 +16,34 @@
       "type": "cortex-debug",
       "request": "attach",
       "servertype": "external",
+      "targetCore": "dspic",
       "cwd": "${workspaceFolder}",
       "executable": "${workspaceFolder}/build/firmware.elf",
-      "gdbPath": "PATH/TO/YOUR/PIC_OR_DSPIC_GDB",
+      "gdbPath": "PATH/TO/pic30-elf-gdb",
       "gdbTarget": "localhost:3333",
       "svdFile": "${workspaceFolder}/svd/microchip/dspic30f5011.svd",
-      "memoryAddressUnitBytes": 2,
-      "overrideAttachCommands": [
-        "target-select extended-remote localhost:3333",
-        "interpreter-exec console \"monitor halt\""
-      ],
-      "overrideResetCommands": [
-        "interpreter-exec console \"monitor reset halt\""
-      ],
+      "memoryAddressUnitBytes": 1,
       "showDevDebugOutput": "raw"
+    },
+    {
+      "name": "OpenOCD: dsPIC30F launch via PICkit 4 RI4",
+      "type": "cortex-debug",
+      "request": "launch",
+      "servertype": "openocd",
+      "targetCore": "dspic",
+      "cwd": "${workspaceFolder}",
+      "executable": "${workspaceFolder}/build/firmware.elf",
+      "armToolchainPath": "PATH/TO/pic30-elf-gdb/bin",
+      "serverpath": "PATH/TO/openocd",
+      "searchDir": ["PATH/TO/openocd/tcl"],
+      "openOCDPreConfigLaunchCommands": [
+        "set MCHP_RI4_SCRIPTS PATH/TO/PICkit4_TP/firmware/scripts.xml",
+        "set MCHP_RI4_DEBUG_EXEC PATH/TO/PICkit4_TP/firmware/RIDE_02_020106.hex",
+        "set MCHP_RI4_VDD 5.0"
+      ],
+      "configFiles": ["PATH/TO/openocd/examples/microchip/dspic30f5011-pickit4-debug.cfg"],
+      "svdFile": "${workspaceFolder}/svd/microchip/dspic30f5011.svd",
+      "runToEntryPoint": "main"
     },
     {
       "name": "OpenOCD: AVR via native OpenOCD GDB server",

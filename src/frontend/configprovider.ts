@@ -28,7 +28,7 @@ const OPENOCD_VALID_RTOS: string[] = [
     'Zephyr'
 ];
 const JLINK_VALID_RTOS: string[] = ['Azure', 'ChibiOS', 'embOS', 'FreeRTOS', 'NuttX', 'Zephyr'];
-const VALID_TARGET_CORES: string[] = ['cortex-m', 'c2000', 'custom'];
+const VALID_TARGET_CORES: string[] = ['cortex-m', 'c2000', 'dspic', 'custom'];
 
 export class CortexDebugConfigurationProvider implements vscode.DebugConfigurationProvider {
     constructor(private context: vscode.ExtensionContext) {}
@@ -234,6 +234,9 @@ export class CortexDebugConfigurationProvider implements vscode.DebugConfigurati
 
         if (!config.toolchainPrefix && isCortexMTarget) {
             config.toolchainPrefix = configuration.armToolchainPrefix || 'arm-none-eabi';
+        } else if (!config.toolchainPrefix && config.targetCore === 'dspic') {
+            // pic30-elf-gdb/-objdump/-nm, see the OpenOCD docs/targets/microchip_dspic_support.md
+            config.toolchainPrefix = 'pic30-elf';
         }
 
         this.setOsSpecficConfigSetting(config, 'gdbPath');
@@ -246,6 +249,12 @@ export class CortexDebugConfigurationProvider implements vscode.DebugConfigurati
             config.swoConfig.enabled = false;
             vscode.window.showInformationMessage(
                 `launch.json: SWO was disabled because targetCore "${config.targetCore}" is not Cortex-M. `
+                + 'Set "allowCortexOnlyFeatures": true to keep it enabled.');
+        }
+        if (config.targetCore === 'dspic' && config.rttConfig?.enabled && !config.allowCortexOnlyFeatures) {
+            config.rttConfig.enabled = false;
+            vscode.window.showInformationMessage(
+                'launch.json: RTT was disabled because the dsPIC debug executive cannot read memory while the core runs. '
                 + 'Set "allowCortexOnlyFeatures": true to keep it enabled.');
         }
         config.extensionPath = this.context.extensionPath;

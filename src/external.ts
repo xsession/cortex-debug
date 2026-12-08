@@ -1,5 +1,5 @@
 import { DebugProtocol } from '@vscode/debugprotocol';
-import { ConfigurationArguments, GDBServerController, SWOConfigureEvent, calculatePortMask, genDownloadCommands } from './common';
+import { ConfigurationArguments, GDBServerController, SWOConfigureEvent, calculatePortMask, genDownloadCommands, hasMonitorResetHalt } from './common';
 import * as os from 'os';
 import * as tmp from 'tmp';
 import { EventEmitter } from 'events';
@@ -42,12 +42,8 @@ export class ExternalServerController extends EventEmitter implements GDBServerC
         ];
     }
 
-    private isCortexMTarget(): boolean {
-        return !this.args.targetCore || this.args.targetCore === 'cortex-m';
-    }
-
     public launchCommands(): string[] {
-        if (!this.isCortexMTarget()) {
+        if (!hasMonitorResetHalt(this.args)) {
             return genDownloadCommands(this.args, []);
         }
 
@@ -60,7 +56,7 @@ export class ExternalServerController extends EventEmitter implements GDBServerC
     }
 
     public attachCommands(): string[] {
-        if (!this.isCortexMTarget()) {
+        if (!hasMonitorResetHalt(this.args)) {
             return [];
         }
 
@@ -76,7 +72,7 @@ export class ExternalServerController extends EventEmitter implements GDBServerC
     }
 
     public resetCommands(): string[] {
-        if (!this.isCortexMTarget()) {
+        if (!hasMonitorResetHalt(this.args)) {
             return [];
         }
 

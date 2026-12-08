@@ -265,7 +265,20 @@ export interface HWWatchpointInfo {
     limit?: number;
 }
 
-export type TargetCore = 'cortex-m' | 'c2000' | 'custom';
+export type TargetCore = 'cortex-m' | 'c2000' | 'dspic' | 'custom';
+
+/** True for ARM Cortex-M sessions (the default when targetCore is not set). */
+export function isCortexMCore(args: ConfigurationArguments): boolean {
+    return !args.targetCore || args.targetCore === 'cortex-m';
+}
+
+/**
+ * True when the GDB server's target understands "monitor halt" and "monitor reset halt".
+ * OpenOCD's dsPIC (mchp_ri4) target does; the C2000 proxy and custom cores may not.
+ */
+export function hasMonitorResetHalt(args: ConfigurationArguments): boolean {
+    return isCortexMCore(args) || args.targetCore === 'dspic';
+}
 
 export interface ConfigurationArguments extends DebugProtocol.LaunchRequestArguments {
     name: string;

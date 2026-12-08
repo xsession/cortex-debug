@@ -93,6 +93,39 @@ Example for attaching to a TI C2000/C28x core exposed by an already running Open
 
 For a heterogeneous MCU such as an ARM Cortex-M3 plus a TI C28x, create two VS Code debug configurations and launch them as parallel or chained sessions. Use `"targetCore": "cortex-m"` with an ARM GDB for the Cortex-M side, and `"targetCore": "c2000"` with a C2000-capable GDB for the C28x side. Each session should connect to the GDB port that OpenOCD assigned to that specific core.
 
+### Microchip dsPIC targets
+
+Set `"targetCore": "dspic"` for dsPIC30F/dsPIC33/PIC24 parts debugged through the xsession OpenOCD fork (PICkit 4 or ICD 4 over native RI4, target `mchp_ri4`). Unlike C2000, no GDB proxy is needed: OpenOCD speaks to `pic30-elf-gdb` directly. With this profile Cortex-Debug:
+
+* defaults `toolchainPrefix` to `pic30-elf` (so `pic30-elf-gdb`, `pic30-elf-objdump` and `pic30-elf-nm`);
+* still sends `monitor reset halt` on launch and reset and `monitor halt` on attach, which the dsPIC target implements, but skips the Cortex-M `gdb_sync`/`stepi` workaround;
+* turns SWO and RTT off unless `"allowCortexOnlyFeatures": true`;
+* disassembles in 4-byte instruction words (GDB program address = `0x01000000 + 2 * PC`).
+
+Keep `memoryAddressUnitBytes` at 1. `load` writes flash through the debug executive but skips configuration words; to program them, use `overrideLaunchCommands` with `monitor mchp_ri4 program mchp.cpu app.hex verify` followed by `monitor reset halt`.
+
+```json
+{
+    "name": "dsPIC30F5011: PICkit 4 (OpenOCD)",
+    "type": "cortex-debug",
+    "request": "launch",
+    "servertype": "openocd",
+    "targetCore": "dspic",
+    "cwd": "${workspaceFolder}",
+    "executable": "${workspaceFolder}/build/app.elf",
+    "armToolchainPath": "/path/to/pic30-elf-gdb/bin",
+    "serverpath": "/path/to/openocd",
+    "openOCDPreConfigLaunchCommands": [
+        "set MCHP_RI4_SCRIPTS /path/to/PICkit4_TP/firmware/scripts.xml",
+        "set MCHP_RI4_DEBUG_EXEC /path/to/PICkit4_TP/firmware/RIDE_02_020106.hex",
+        "set MCHP_RI4_VDD 5.0"
+    ],
+    "configFiles": ["examples/microchip/dspic30f5011-pickit4-debug.cfg"],
+    "svdFile": "${workspaceFolder}/svd/microchip/dspic30f5011.svd",
+    "runToEntryPoint": "main"
+}
+```
+
 ## How to Build from sources
 
 Make sure you have git, NodeJS and typescript installed on your PC before you begin. See: https://code.visualstudio.com/docs/setup/additional-components

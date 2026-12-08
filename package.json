@@ -678,10 +678,11 @@
                             "targetCore": {
                                 "default": "cortex-m",
                                 "type": "string",
-                                "description": "Core architecture profile. Use cortex-m for existing ARM Cortex-M behavior, c2000 for TI C2000/C28x-style GDB sessions, or custom for other non-Cortex cores.",
+                                "description": "Core architecture profile. Use cortex-m for existing ARM Cortex-M behavior, c2000 for TI C2000/C28x-style GDB sessions, dspic for Microchip dsPIC30F/dsPIC33/PIC24 over OpenOCD's PICkit 4/ICD 4 (mchp_ri4) target with pic30-elf-gdb, or custom for other non-Cortex cores.",
                                 "enum": [
                                     "cortex-m",
                                     "c2000",
+                                    "dspic",
                                     "custom"
                                 ]
                             },
@@ -1185,7 +1186,7 @@
                             },
                             "memoryAddressUnitBytes": {
                                 "default": 1,
-                                "description": "Number of bytes represented by one target memory address step. Use 1 for byte-addressed MCUs such as ARM and AVR, and 2 for 16-bit word-addressed MCUs such as TI C2000 C28x and Microchip dsPIC/PIC24.",
+                                "description": "Number of bytes represented by one target memory address step. Use 1 for byte-addressed MCUs such as ARM and AVR, and 2 for 16-bit word-addressed MCUs whose GDB server uses a byte-expanded memory model. Use 1 for Microchip dsPIC/PIC24 through the OpenOCD mchp_ri4 target: pic30-elf-gdb addresses bytes.",
                                 "enum": [
                                     1,
                                     2
@@ -1877,10 +1878,11 @@
                             "targetCore": {
                                 "default": "cortex-m",
                                 "type": "string",
-                                "description": "Core architecture profile. Use cortex-m for existing ARM Cortex-M behavior, c2000 for TI C2000/C28x-style GDB sessions, or custom for other non-Cortex cores.",
+                                "description": "Core architecture profile. Use cortex-m for existing ARM Cortex-M behavior, c2000 for TI C2000/C28x-style GDB sessions, dspic for Microchip dsPIC30F/dsPIC33/PIC24 over OpenOCD's PICkit 4/ICD 4 (mchp_ri4) target with pic30-elf-gdb, or custom for other non-Cortex cores.",
                                 "enum": [
                                     "cortex-m",
                                     "c2000",
+                                    "dspic",
                                     "custom"
                                 ]
                             },
@@ -2434,7 +2436,7 @@
                             },
                             "memoryAddressUnitBytes": {
                                 "default": 1,
-                                "description": "Number of bytes represented by one target memory address step. Use 1 for byte-addressed MCUs such as ARM and AVR, and 2 for 16-bit word-addressed MCUs such as TI C2000 C28x and Microchip dsPIC/PIC24.",
+                                "description": "Number of bytes represented by one target memory address step. Use 1 for byte-addressed MCUs such as ARM and AVR, and 2 for 16-bit word-addressed MCUs whose GDB server uses a byte-expanded memory model. Use 1 for Microchip dsPIC/PIC24 through the OpenOCD mchp_ri4 target: pic30-elf-gdb addresses bytes.",
                                 "enum": [
                                     1,
                                     2
@@ -3075,18 +3077,41 @@
                             "request": "attach",
                             "type": "cortex-debug",
                             "servertype": "external",
-                            "gdbPath": "${3:path/to/pic-or-dspic-gdb}",
+                            "targetCore": "dspic",
+                            "gdbPath": "${3:pic30-elf-gdb}",
                             "gdbTarget": "localhost:3333",
                             "svdFile": "${4:${workspaceFolder}/svd/microchip/dspic30f5011.svd}",
-                            "memoryAddressUnitBytes": 2,
-                            "overrideAttachCommands": [
-                                "target-select extended-remote localhost:3333",
-                                "interpreter-exec console \"monitor halt\""
-                            ],
+                            "memoryAddressUnitBytes": 1,
                             "showDevDebugOutput": "raw"
                         },
                         "description": "Attaches Cortex-Debug to native OpenOCD PICkit 4 RI4 PIC/dsPIC sessions",
                         "label": "Cortex Debug: OpenOCD PIC/dsPIC PICkit4"
+                    },
+                    {
+                        "body": {
+                            "cwd": "^\"\\${workspaceFolder}\"",
+                            "executable": "${1:./build/app.elf}",
+                            "name": "${2:dsPIC PICkit 4 (OpenOCD)}",
+                            "request": "launch",
+                            "type": "cortex-debug",
+                            "servertype": "openocd",
+                            "targetCore": "dspic",
+                            "toolchainPrefix": "pic30-elf",
+                            "armToolchainPath": "${3:path/to/pic30-elf-gdb/bin}",
+                            "serverpath": "${4:path/to/openocd}",
+                            "openOCDPreConfigLaunchCommands": [
+                                "set MCHP_RI4_SCRIPTS ${5:path/to/PICkit4_TP/firmware/scripts.xml}",
+                                "set MCHP_RI4_DEBUG_EXEC ${6:path/to/PICkit4_TP/firmware/RIDE_02_020106.hex}",
+                                "set MCHP_RI4_VDD ${7:5.0}"
+                            ],
+                            "configFiles": [
+                                "${8:examples/microchip/dspic30f5011-pickit4-debug.cfg}"
+                            ],
+                            "svdFile": "${9:${workspaceFolder}/svd/microchip/dspic30f5011.svd}",
+                            "runToEntryPoint": "main"
+                        },
+                        "description": "Starts OpenOCD with a PICkit 4 (native RI4), loads a pic30 ELF and runs to main",
+                        "label": "Cortex Debug: OpenOCD dsPIC PICkit4 (launch)"
                     },
                     {
                         "body": {
