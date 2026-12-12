@@ -126,6 +126,8 @@ Keep `memoryAddressUnitBytes` at 1. `load` writes flash through the debug execut
 }
 ```
 
+Live Watch on dsPIC: the debug executive reads memory only while the core is halted. Add `"mchp_ri4 live_access mchp.cpu on"` to `openOCDLaunchCommands` (after an explicit `"init"`, with `"mchp.cpu configure -gdb-max-connections 2"` before it) and OpenOCD halts and resumes the core around each sample, so Live Watch values and plots update while the program runs. Each sample stops the program for a few milliseconds. A dsPIC33F example is `examples/microchip/dspic33fj128mc802-cortex-debug.launch.json` in the OpenOCD fork.
+
 ## How to Build from sources
 
 Make sure you have git, NodeJS and typescript installed on your PC before you begin. See: https://code.visualstudio.com/docs/setup/additional-components

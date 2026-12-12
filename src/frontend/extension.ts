@@ -85,7 +85,10 @@ export class CortexDebugExtension {
             vscode.commands.registerCommand('cortex-debug.liveWatch.moveDown', this.moveDownLiveWatchExpr.bind(this)),
             vscode.commands.registerCommand('cortex-debug.liveWatch.setFormat', this.setLiveWatchFormat.bind(this)),
             vscode.commands.registerCommand('cortex-debug.liveWatch.setGlobalFormat', this.setLiveWatchGlobalFormat.bind(this)),
-            vscode.commands.registerCommand('cortex-debug.liveWatch.plot', (node: LiveVariableNode) => this.liveWatchProvider.plotNode(node)),
+            // A context-menu click can arrive with no node when the periodic refresh
+            // replaced the row under the menu; fall back to the selected row.
+            vscode.commands.registerCommand('cortex-debug.liveWatch.plot',
+                (node?: LiveVariableNode) => this.liveWatchProvider.plotNode(node ?? this.liveWatchTreeView.selection[0])),
             vscode.commands.registerCommand('cortex-debug.liveWatch.openPlots',
                 () => vscode.commands.executeCommand('mcu-debug.debug-tracker-vscode.plot.open')),
 

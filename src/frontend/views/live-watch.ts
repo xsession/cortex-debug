@@ -68,6 +68,14 @@ export class LiveVariableNode extends BaseNode {
         return [...parent.pathNames(), this.isRootChild() ? this.expr : this.name];
     }
 
+    protected indexPath(): number[] {
+        const parent = this.parent as LiveVariableNode | undefined;
+        if (!parent) {
+            return [];
+        }
+        return [...parent.indexPath(), (parent.children ?? []).indexOf(this)];
+    }
+
     public findByPath(names: string[]): LiveVariableNode | undefined {
         if (!names.length) {
             return this;
@@ -135,6 +143,11 @@ export class LiveVariableNode extends BaseNode {
         this.prevValue = this.value;
 
         const item = new TreeItem(label, state);
+        // A stable id: without one VS Code derives the handle from the label,
+        // which holds the value, so a context-menu command that arrives after
+        // a refresh finds no element.
+        // Positions keep the same expression added twice apart.
+        item.id = JSON.stringify([this.pathNames(), this.indexPath()]);
         item.contextValue = this.isRootChild() ? 'expression' : 'field';
         let file = parts.length ? parts[0].slice(1) : '';
         if (file) {
@@ -493,7 +506,11 @@ export class LiveWatchTreeProvider implements TreeDataProvider<LiveVariableNode>
      * Plots a node in the plot panel. A structure or array plots its members that have no members of their own
      * (expand it first to choose them).
      */
-    public async plotNode(node: LiveVariableNode) {
+    public async plotNode(node: LiveVariableNode | undefined) {
+        if (!node) {
+            vscode.window.showInformationMessage('Live Watch: select the expression to plot, or use its plot button');
+            return;
+        }
         let targets = [node];
         if (node.hasChildren()) {
             targets = node.getChildren().filter((c) => !c.hasChildren() && c.getValue() !== undefined && c.getName());
