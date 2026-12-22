@@ -3441,7 +3441,7 @@
         "url": "https://github.com/xsession/cortex-debug/issues"
     },
     "scripts": {
-        "vscode:prepublish": "npm run lint && webpack --mode production && node dist/docgen.js && npm ci -C binary_modules --omit dev && cp -a binary_modules/node_modules dist/",
+        "vscode:prepublish": "npm run lint && webpack --mode production && node dist/docgen.js && npm ci -C binary_modules --omit dev && node -e \"const fs = require('fs'); fs.rmSync('dist/node_modules', {recursive: true, force: true}); fs.cpSync('binary_modules/node_modules', 'dist/node_modules', {recursive: true, verbatimSymlinks: true})\"",
         "watch": "webpack --mode development --watch",
         "compile": "webpack --mode development && node dist/docgen.js",
         "test-compile": "tsc -p ./",
